@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rimzi AI Hub</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #6EE7F9, #A78BFA);
+      color: white;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+    }
+    .card {
+      background: rgba(0, 0, 0, 0.5);
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+    textarea, input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #34D399;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #059669;
+      color: white;
+    }
+    img {
+      max-width: 100%;
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌐 Rimzi AI Hub</h1>
+    <p>Choose your AI tool and start creating 🚀</p>
+
+    <!-- GPT-3.5 -->
+    <div class="card">
+      <h2>GPT-3.5 Chat</h2>
+      <textarea id="gptPrompt" placeholder="Type your message..."></textarea>
+      <button onclick="callService('gpt')">Ask GPT-3.5</button>
+      <div id="gptOutput"></div>
+    </div>
+
+    <!-- Image Enhance -->
+    <div class="card">
+      <h2>Image Enhance</h2>
+      <input id="imgUrl" placeholder="Paste image URL here...">
+      <button onclick="callService('enhance')">Enhance Image</button>
+      <div id="enhanceOutput"></div>
+    </div>
+
+    <!-- Text to Image -->
+    <div class="card">
+      <h2>Text to Image</h2>
+      <textarea id="text2imgPrompt" placeholder="Describe the image..."></textarea>
+      <button onclick="callService('text2img')">Generate Image</button>
+      <div id="text2imgOutput"></div>
+    </div>
+  </div>
+
+  <script>
+    async function callService(service) {
+      const endpoint = "/api/proxy";
+      let payload = { service };
+
+      if (service === "enhance") {
+        payload.imageurl = document.getElementById("imgUrl").value;
+      } else {
+        payload.prompt = (document.getElementById(service + "Prompt") || { value: "" }).value;
+      }
+
+      const outEl = document.getElementById(service + "Output");
+      outEl.innerText = "Loading...";
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const contentType = res.headers.get("content-type") || "";
+        if (contentType.startsWith("image/")) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          outEl.innerHTML = `<img src="${url}">`;
+        } else {
+          const j = await res.json();
+          if (j?.data) {
+            const txt = j.data;
+            const urlMatch = txt.match(/https?:\/\/\S+\.(png|jpe?g|gif)/i);
+            if (urlMatch) outEl.innerHTML = `<img src="${urlMatch[0]}">`;
+            else outEl.innerText = txt;
+          } else {
+            outEl.innerText = JSON.stringify(j);
+          }
+        }
+      } catch (err) {
+        outEl.innerText = "Error: " + err;
+      }
+    }
+  </script>
+</body>
+</html>
